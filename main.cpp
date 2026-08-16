@@ -1,198 +1,149 @@
-/*DEBUG THE MOVE_IS_VALID FUNCTION
-IT IS TOO FLEXIBLE*/
 #include <iostream>
-#include <iomanip>
-#include <string>
-#include <fstream>
-#include "Funcs.h"
-void printRules(ifstream& current_file);
+
+#include "Board.h"
+#include "Piece.h"
+#include "Player.h"
+#include "Pos.h"
+#include <conio.h>
+#include <limits>
+
 using namespace std;
+
+Board before; // Store the board state from the previous turn for undo
+
+// Clear the console screen
+void clear();
+
 int main()
 {
-     int  mode;
-     int i,j,k,l,m;
-     string temp;
-     ifstream infile;
-     infile.open("rules.txt");
+    int rows, cols;
 
+    clear();
 
-     char  board[rows][cols]={
-       {' ','w',' ','w',' ','w',' ','w'},
-       {'w',' ','w',' ','w',' ','w',' '},
-       {' ','w',' ','w',' ','w',' ','w'},
-       {' ',' ',' ',' ',' ',' ',' ',' '},
-       {' ',' ',' ',' ',' ',' ',' ',' '},
-       {'r',' ','r',' ','r',' ','r',' '},
-       {' ','r',' ','r',' ','r',' ','r'},
-       {'r',' ','r',' ','r',' ','r',' '},
-       };
+    cout << "[ WELCOME TO CHECKERS FOR WINDOWS ]" << endl;
 
-    Info player1, player2;/*declaration of objects of type info*/
-    /*initializes the number of pieces won and assigns 1 and 2 to player one and two respectively*/
-    player1.pieces_won=0;
-    player2.pieces_won=0;
-    player1.number=1;
-    player2.number=2;
+    // Get the board size and create a Board instance
+    cout << "INPUT BOARD'S ROWS(7-16): ";
+    cin >> rows;
+    if (!(7 <= rows && rows <= 16))
+        rows = 8; // Use default value 8 if input is invalid
 
-   cout<<"\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\t\t\t\t\t............................................................................." << endl;
-   cout << endl;
-   cout << endl;
-   cout<<setw(45) << "\t\t\t\t\t\t\t\t  CONSOLE VERSION OF CHECKERS GAME" << endl;
-   cout << endl;
-   cout<<"\t\t\t\t\t............................................................................." << endl;
-   wait(delay);
-   system("cls");
-   /*loop executes while proper mode is not selected*/
-   do{
-   cout << "\n\t\t\t\t\t\tWELCOME TO THE CONSOLE VERSION OF THE CHECKERS GAME" << endl;
-   cout << "\n\n\t\t\t\t\t\t\t\tENTER PLAYER MODE" << endl;
-   cout << endl;
-   cout << "\t\t\tSINGLE PLAYER MODE NOT YET ACTIVE"<< endl;
-   cout << "\t\t\tENTER 1 FOR SINGLE PLAYER:"<<endl;
-   cout << endl;
-   cout << "\t\t\tENTER 2 FOR TWO PLAYERS:"<<endl;
-   cout << endl;
-   cout <<"\t\t\tMODE:";
-   cin >> mode;
-   if(!(mode==1 || mode==2)){
-        cout << endl;
-    cout << "\t\t\t\t\t\t\t\tSELECTED MODE MUST BE 1 OR 2!";
-    cout << endl;
-    wait(delay);
-    system("cls");
-   }
-   }while(!(mode==1 || mode==2));
-    cout << endl;
-    cout << endl;
-    wait(delay);
-    system("cls");
-   cout <<"\n\n\n\n\n\n\n\n\n\n\n\n\t\t\t\t\t\t\t\t";
-   cout <<"PLAYER 1 NAME : ";
-   cin >> player1.name;
-   //converts the player's  name to upper case
-    for(i=0;i<player1.name.length();i++){
-        temp+=toupper(player1.name[i]);
-   }
-   player1.name=temp;
+    cout << "INPUT BOARD'S COLS(7-16): ";
+    cin >> cols;
+    if (!(7 <= cols && cols <= 16))
+        cols = 8; // Use default value 8 if input is invalid
 
-   if(mode==2){
+    Board board(rows, cols);
 
-       cout<<"\n\n\t\t\t\t\t\t\t\tPLAYER 2 NAME : ";
-       cin>>player2.name;
-       temp="";//empty the temporary string
-           for(i=0;i<player2.name.length();i++){
-              temp+=toupper(player2.name[i]);
-   }
-        player2.name=temp;
-   }
-   else
-   {
-       player2.name="COMPUTER";
-   }
-   system("clear");
-    printRules(infile);
-    wait(delay);
-    system("clear");
-    /*prints board to start the game */
-   printBoard(board, player1, player2);
-   /*loop executes so long as game is not over*/
-   do{
-        /*loop continues to execute until valid move is made by player1*/
-        do{
-    cout <<"\t\t\t\t\t\t\t  "<< player1.name << "'S TURN " << endl;
-    cout << "\t\t\t\t\t\t\t  MOVE PIECE FROM" << endl;
-    cout << "\t\t\t\t\t\t\t  ROW:";
-    cin >> j;
-    cout << "\t\t\t\t\t\t\t  COLUMN:";
-    cin >> k;
-    cout << "\t\t\t\t\t\t\t  TO " << endl;
-    cout << "\t\t\t\t\t\t\t  ROW:";
-    cin >> l;
-    cout << "\t\t\t\t\t\t\t  COLUMN:";
-    cin >> m;
-    cout << endl;
-    if(isKing(board,player1.number,j,k)){
-      allow_king(board,player1.number,j,k,l,m);
-        win_for_king(board,player1.number,player1.pieces_won,j,k,l,m);
+    // Get the names of the two players
+    string name;
+    cout << "INPUT PLAYER1'S NAME: ";
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    getline(cin >> ws, name);
+    // Set player 1's name and number
+    board.players[0].set_name(name);
+    board.players[0].set_number(1);
 
-          swap_piece(board,j,k,l,m);
-    }
+    cout << "INPUT PLAYER2'S NAME: ";
+    getline(cin >> ws, name);
+    // Set player 2's name and number
+    board.players[1].set_name(name);
+    board.players[1].set_number(2);
 
-    else if(move_is_valid(board,player1.number,j,k,l,m)){
-            if(player_can_win_piece(board,j,k, l,m)){
-                  win_piece(board,player1.number,player1.number, player1.pieces_won, j,k,l,m);
-                }
-                 swap_piece(board,j,k,l,m );
-                 king_me(board,player1.number,l,m);
-
-    }
-
-
-    else{
-        cout << "\t\t\t\t\t\t\t\tINVALID MOVE OR PIECE SELCETION,TRY AGAIN!";
-    }
-    wait(delay);
-    system("cls");
-    printBoard(board ,player1,player2);/*prints board after swapping for player 2*/
-
-    }while(!(move_is_valid(board,player1.number,j,k,l,m))||(isKing(board,player1.number,j,k)));
-    /*loop continue to execute until valid move is made by player 2*/
-
-    do
+    // Start the game: repeat turns until the outcome is decided
+    int turn = 0;
+    bool is_undone_turn = false; // Whether this turn was just restored by undo
+    while (board.game_over() == -1)
     {
+        clear();
 
-    cout <<"\t\t\t\t\t\t\t  "<< player2.name << "'S TURN" << endl;
-    cout <<"\t\t\t\t\t\t\t  MOVE PIECE FROM" << endl;
-    cout << "\t\t\t\t\t\t\t  ROW:";
-    cin >> j;
-    cout << "\t\t\t\t\t\t\t  COLUMN:";
-    cin >> k;
-    cout << "\t\t\t\t\t\t\t  TO " << endl;
-    cout << "\t\t\t\t\t\t\t  ROW:";
-    cin >> l;
-    cout << "\t\t\t\t\t\t\t  COLUMN:";
-    cin >> m;
-    if(isKing(board,player2.number,j,k)){
-       allow_king(board,player2.number,j,k,l,m);
-        win_for_king(board,player2.number,player2.pieces_won,j,k,l,m);
-        swap_piece(board,j,k,l,m);
-    }
+        // Reference the current turn's player
+        Player &turn_player = board.players[turn % 2];
 
-    else if(move_is_valid(board,player2.number,j,k,l,m)){
-                if(player_can_win_piece(board,j,k, l,m)){
-                    win_piece(board,player2.number,player2.number, player2.pieces_won, j,k,l,m);
-                }
-                swap_piece(board,j,k,l,m );
-                king_me(board,player2.number,l,m);
-              }
-    else{
-        cout << "\t\t\t\t\t\t\t\tINVALID MOVE OR PIECE SELCETION,TRY AGAIN!" << endl;
+        // Print the current board state and player info
+        board.print_board();
+        cout << "----------" << endl;
+        cout << "(" << (turn_player.get_number() == 1 ? "WHITE" : "RED") << ") " << turn_player.get_name() << "'S TURN" << endl;
+
+        // Get the starting coordinates of the piece to move
+        // Show the UNDO hint unless it's the first turn or right after an undo
+        cout << "FROM" << (!is_undone_turn && turn != 0 ? " (If you want to undo, enter 'UNDO')" : "") << ": ";
+        string from_coordinates;
+        getline(cin >> ws, from_coordinates);
+        if (from_coordinates == "UNDO")
+        {
+            // Undo is only allowed if this isn't the first turn
+            if (turn != 0)
+            {
+                // Restore the previous turn's state
+                board = before;
+                turn--;
+                is_undone_turn = true;
+                continue;
+            }
+            else
+            {
+                // Undo is not allowed on the first turn
+                cout << "THIS IS FIRST TURN." << endl
+                     << "enter a character to continue...";
+                getch();
+                continue;
+            }
+        }
+
+        // Convert the input string into a Pos coordinate
+        Pos from = Pos::interpret_coordinates(from_coordinates);
+
+        // Check whether the target piece is valid
+        // Only allow it if the coordinate is on the board, a piece exists there, and it belongs to the current player
+        if (!board.is_in_range(from) || board.is_empty(from) || board.get(from)->get_player_number() != turn_player.get_number())
+        {
+            cout << "THERE IS NO MY PIECE." << endl
+                 << "enter a character to continue...";
+            getch();
+            continue;
+        }
+
+        // Get the destination coordinates to move to
+        cout << "TO: ";
+        string to_coordinates;
+        getline(cin >> ws, to_coordinates);
+        Pos to = Pos::interpret_coordinates(to_coordinates);
+
+        Piece &from_piece = *board.get(from);
+
+        // Check whether the destination coordinate is on the board
+        if (!board.is_in_range(to))
+        {
+            cout << "THERE IS NO VALID DESTINATION." << endl
+                 << "enter a character to continue...";
+            getch();
+            continue;
+        }
+
+        // Check whether the move is valid according to the piece's movement rules
+        if (!from_piece.can_move(board, from, to))
+        {
+            cout << "CANNOT MOVE THAT WAY." << endl
+                 << "enter a character to continue...";
+            getch();
+            continue;
+        }
+
+        // Save the board state before the move, for restoring on undo
+        before = board;
+
+        // Move the piece, capture, and handle promotion
+        board.move(from, to);
+
+        // Prepare for the next turn
+        is_undone_turn = false;
+        turn++;
     }
-    wait(delay);
+}
+
+void clear()
+{
+    // Run the screen-clear command for Windows consoles (cmd or PowerShell)
     system("cls");
-    printBoard(board ,player1,player2);/*prints board again after swapping for player 1*/
-
-    }while(!(move_is_valid(board,player2.number,j,k,l,m))||(isKing(board,player2.number,j,k)));
-
-   }while(!(game_over(player1,player2)));
-
-return 0;
 }
-/*prints the rules from the file rules.txt*/
-void printRules(ifstream& current_file){
-
-  string current_line;
-  char ch;
-
-   system("cls");
-   getline(current_file,current_line);
-   current_file.get(ch);
-   while(!current_file.eof()){
-   cout<<current_line;
-   cout<<endl<<endl<<endl;
-   getline(current_file, current_line);
-   current_file.get(ch);
-  }
-}
-
-
